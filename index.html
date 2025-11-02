@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Climate Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        input, select { background: #374151; border-color: #4B5563; color: #F3F4F6; }
+        select option { background: #374151; color: #F3F4F6; }
+        .stat-card { transition: all 0.3s; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(34, 211, 238, 0.3); }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-6">
+    <div class="max-w-7xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-cyan-400 mb-2">🌍 Climate Dashboard</h1>
+            <p class="text-gray-400">Real-time climate metrics & analysis</p>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div class="stat-card bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-sm">Avg Temp</p>
+                <p class="text-2xl font-bold text-yellow-400" id="stat-temp">-</p>
+            </div>
+            <div class="stat-card bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-sm">CO₂ Emissions</p>
+                <p class="text-2xl font-bold text-red-400" id="stat-co2">-</p>
+            </div>
+            <div class="stat-card bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-sm">Weather Events</p>
+                <p class="text-2xl font-bold text-orange-400" id="stat-events">-</p>
+            </div>
+            <div class="stat-card bg-gray-800 p-4 rounded-lg border border-gray-700">
+                <p class="text-gray-400 text-sm">Renewable %</p>
+                <p class="text-2xl font-bold text-green-400" id="stat-renewable">-</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Form Panel -->
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                <h2 class="text-xl font-bold mb-4 text-cyan-400">➕ Add Data</h2>
+                <form id="addForm" class="space-y-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="number" name="year" required placeholder="Year" class="rounded p-2 border text-sm">
+                        <input type="text" name="country" required placeholder="Country" class="rounded p-2 border text-sm">
+                    </div>
+                    <input type="number" step="0.01" name="avg_temperature" placeholder="Avg Temp (°C)" class="w-full rounded p-2 border text-sm">
+                    <input type="number" step="0.01" name="co2_emissions" placeholder="CO₂ (Tons/Capita)" class="w-full rounded p-2 border text-sm">
+                    <input type="number" step="0.01" name="sea_level_rise" placeholder="Sea Level (mm)" class="w-full rounded p-2 border text-sm">
+                    <input type="number" step="0.1" name="rainfall" placeholder="Rainfall (mm)" class="w-full rounded p-2 border text-sm">
+                    <input type="number" name="population" placeholder="Population" class="w-full rounded p-2 border text-sm">
+                    <input type="number" step="0.1" name="renewable_energy" placeholder="Renewable (%)" class="w-full rounded p-2 border text-sm">
+                    <input type="number" name="extreme_weather_events" placeholder="Weather Events" class="w-full rounded p-2 border text-sm">
+                    <input type="number" step="0.1" name="forest_area" placeholder="Forest Area (%)" class="w-full rounded p-2 border text-sm">
+                    <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-2 rounded transition">Add Entry</button>
+                    <div id="msg" class="text-sm text-center"></div>
+                </form>
+            </div>
+
+            <!-- Charts Panel -->
+            <div class="lg:col-span-2 space-y-4">
+                <!-- Filters -->
+                <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 flex gap-3">
+                    <select id="countryFilter" class="flex-1 rounded p-2 border text-sm">
+                        <option value="">All Countries</option>
+                    </select>
+                    <select id="yearFilter" class="flex-1 rounded p-2 border text-sm">
+                        <option value="">All Years</option>
+                    </select>
+                    <button onclick="downloadData()" class="bg-gray-700 hover:bg-gray-600 px-4 rounded text-sm transition">📥 Export</button>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                        <h3 class="font-bold mb-2">Temperature</h3>
+                        <canvas id="tempChart"></canvas>
+                        <div id="tempData" class="text-xs text-gray-400 mt-2 max-h-20 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                        <h3 class="font-bold mb-2">CO₂ Emissions</h3>
+                        <canvas id="co2Chart"></canvas>
+                        <div id="co2Data" class="text-xs text-gray-400 mt-2 max-h-20 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                        <h3 class="font-bold mb-2">Sea Level Rise</h3>
+                        <canvas id="seaChart"></canvas>
+                        <div id="seaData" class="text-xs text-gray-400 mt-2 max-h-20 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                        <h3 class="font-bold mb-2">CO₂ vs Temp</h3>
+                        <canvas id="corrChart"></canvas>
+                        <div id="corrData" class="text-xs text-gray-400 mt-2 max-h-20 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let charts = {}, allData = [];
+        Chart.defaults.color = 'rgba(229, 231, 235, 0.8)';
+        Chart.defaults.borderColor = 'rgba(75, 85, 99, 0.8)';
+
+        function initCharts() {
+            const cfg = { responsive: true, plugins: { legend: { display: false } } };
+            charts.temp = new Chart(document.getElementById('tempChart'), { type: 'line', data: { datasets: [] }, options: cfg });
+            charts.co2 = new Chart(document.getElementById('co2Chart'), { type: 'line', data: { datasets: [] }, options: cfg });
+            charts.sea = new Chart(document.getElementById('seaChart'), { type: 'line', data: { datasets: [] }, options: cfg });
+            charts.corr = new Chart(document.getElementById('corrChart'), { type: 'scatter', data: { datasets: [] }, options: cfg });
+        }
+
+        async function fetchData() {
+            const country = document.getElementById('countryFilter').value;
+            const year = document.getElementById('yearFilter').value;
+            const params = new URLSearchParams();
+            if (country) params.append('country', country);
+            if (year) params.append('year', year);
+            
+            try {
+                const res = await fetch(`/api/data?${params}`);
+                allData = await res.json();
+                updateStats();
+                updateCharts();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('msg').textContent = '❌ Error loading data';
+            }
+        }
+
+        async function updateStats() {
+            const country = document.getElementById('countryFilter').value || '';
+            const url = country ? `/api/stats?country=${country}` : '/api/stats';
+            const stats = await fetch(url).then(r => r.json());
+            document.getElementById('stat-temp').textContent = stats.avg_temp + '°C';
+            document.getElementById('stat-co2').textContent = stats.avg_co2;
+            document.getElementById('stat-events').textContent = stats.total_events;
+            document.getElementById('stat-renewable').textContent = stats.avg_renewable + '%';
+        }
+
+        function formatDataDisplay(data, key, label) {
+            return data.map(d => `${label}: ${d[key] !== null ? (typeof d[key] === 'number' ? d[key].toFixed(2) : d[key]) : 'N/A'}`).slice(0, 5).join(' | ');
+        }
+
+        function updateCharts() {
+            const yearFilter = document.getElementById('yearFilter').value;
+            const labels = (yearFilter ? allData.map(d => d.country) : allData.map(d => d.year));
+            
+            const tempData = allData.map(d => d.avg_temperature);
+            charts.temp.data = { labels, datasets: [{ label: 'Avg Temp', data: tempData, borderColor: 'rgb(250, 204, 21)', backgroundColor: 'rgba(250, 204, 21, 0.2)', fill: true, tension: 0.1 }] };
+            charts.temp.update();
+            document.getElementById('tempData').innerHTML = `<strong>Values:</strong> ${tempData.map(v => v?.toFixed(2) || 'N/A').join(', ')}`;
+
+            const co2Data = allData.map(d => d.co2_emissions);
+            charts.co2.data = { labels, datasets: [{ label: 'CO₂', data: co2Data, borderColor: 'rgb(248, 113, 113)', backgroundColor: 'rgba(248, 113, 113, 0.2)', fill: true, tension: 0.1 }] };
+            charts.co2.update();
+            document.getElementById('co2Data').innerHTML = `<strong>Values:</strong> ${co2Data.map(v => v?.toFixed(2) || 'N/A').join(', ')}`;
+
+            const seaData = allData.map(d => d.sea_level_rise);
+            charts.sea.data = { labels, datasets: [{ label: 'Sea Level', data: seaData, borderColor: 'rgb(59, 130, 246)', backgroundColor: 'rgba(59, 130, 246, 0.2)', fill: true, tension: 0.1 }] };
+            charts.sea.update();
+            document.getElementById('seaData').innerHTML = `<strong>Values:</strong> ${seaData.map(v => v?.toFixed(2) || 'N/A').join(', ')}`;
+
+            const corrData = allData.map(d => ({ x: d.co2_emissions, y: d.avg_temperature, country: d.country, year: d.year })).filter(d => d.x && d.y);
+            charts.corr.data = { datasets: [{ label: 'CO₂ vs Temp', data: corrData, backgroundColor: 'rgba(34, 211, 238, 0.7)' }] };
+            charts.corr.update();
+            document.getElementById('corrData').innerHTML = `<strong>Points:</strong> ${corrData.slice(0, 4).map(d => `(${d.country} '${d.year}: CO₂=${d.x.toFixed(2)}, T=${d.y.toFixed(2)}°C)`).join(' | ')}`;
+        }
+
+        async function populateFilters() {
+            const { countries, years } = await fetch('/api/filters').then(r => r.json());
+            countries.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                document.getElementById('countryFilter').appendChild(opt);
+            });
+            years.forEach(y => {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                document.getElementById('yearFilter').appendChild(opt);
+            });
+        }
+
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = {};
+            formData.forEach((v, k) => { if (v) data[k] = isNaN(v) ? v : parseFloat(v); });
+
+            const res = await fetch('/api/add_entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            const msg = document.getElementById('msg');
+            if (res.ok) {
+                msg.textContent = '✅ Added!';
+                msg.className = 'text-green-400';
+                e.target.reset();
+                fetchData();
+                populateFilters();
+            } else {
+                msg.textContent = '❌ Error';
+                msg.className = 'text-red-400';
+            }
+            setTimeout(() => msg.textContent = '', 3000);
+        });
+
+        function downloadData() {
+            const csv = 'Year,Country,' + Object.keys(allData[0] || {}).join(',') + '\n' + allData.map(d => `${d.year},${d.country},...`).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'climate_data.csv';
+            a.click();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            populateFilters();
+            fetchData();
+            document.getElementById('countryFilter').addEventListener('change', fetchData);
+            document.getElementById('yearFilter').addEventListener('change', fetchData);
+        });
+    </script>
+</body>
+</html>
