@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Climate Visualization Dashboard</title>
+    <meta name="description" content="Interactive climate data visualization dashboard showing temperature trends, emissions data, and regional comparisons">
+    <meta name="keywords" content="climate, data visualization, temperature, emissions, environment">
+
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+
+    <!-- Preload critical resources -->
+    <link rel="preload" href="css/styles.css" as="style">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p>Loading climate data...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">
+                    🌍 Climate Visualization Dashboard
+                </h1>
+                <nav class="nav">
+					<input type="file" class="nav-btn" id="add-data" style="display:none;">
+					<button class="nav-btn" id="submit-file-btn" title="Submit data" style="border-radius:45%;display:none;">
+						<img src="./send.svg">
+					</button>
+					<button class="nav-btn" id="import-btn" title="Import data">
+						🔽 Import Data
+					</button>
+                    <button class="nav-btn" id="export-btn" title="Export data">
+                        📊 Export
+                    </button>
+                    <button class="nav-btn" id="about-btn" title="About this project">
+                        ℹ️ About
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-grid">
+                    <!-- Country Selection -->
+                    <div class="control-group">
+                        <label for="country-select" class="control-label">
+                            Select Countries
+                        </label>
+                        <select id="country-select" multiple class="country-select" size="4">
+                            <!-- Options will be populated by JavaScript -->
+                        </select>
+                        <small class="control-hint">Hold Ctrl/Cmd to select multiple countries</small>
+                    </div>
+
+                    <!-- Time Range -->
+                    <div class="control-group">
+                        <label for="year-range" class="control-label">
+                            Time Range: <span id="year-display">2010-2022</span>
+                        </label>
+                        <div class="year-range-container">
+                            <input type="range" id="year-range" class="year-range"
+                                   min="2010" max="2022" value="2022" step="1">
+                            <div class="year-labels">
+                                <span>2010</span>
+                                <span>2022</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metric Tabs -->
+                    <div class="control-group">
+                        <label class="control-label">Climate Metrics</label>
+                        <div class="metric-tabs">
+                            <button class="metric-tab active" data-metric="temperature">
+                                🌡️ Temperature
+                            </button>
+                            <button class="metric-tab" data-metric="emissions">
+                                💨 Emissions
+                            </button>
+                            <button class="metric-tab" data-metric="renewable">
+                                🌱 Renewable
+                            </button>
+                            <button class="metric-tab" data-metric="comparison">
+                                📈 Compare
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chart Type -->
+                    <div class="control-group">
+                        <label class="control-label">Chart Type</label>
+                        <div class="chart-type-buttons">
+                            <button class="chart-type-btn active" data-type="line">
+                                📈 Line
+                            </button>
+                            <button class="chart-type-btn" data-type="bar">
+                                📊 Bar
+                            </button>
+                            <button class="chart-type-btn" data-type="radar">
+                                🎯 Radar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Overview Section -->
+            <section class="overview-section">
+                <h2 class="section-title">Global Climate Overview</h2>
+                <div class="overview-cards">
+                    <div class="overview-card">
+                        <div class="card-icon">🌡️</div>
+                        <div class="card-content">
+                            <h3>Avg Temperature</h3>
+                            <p class="card-value" id="avg-temp">--</p>
+                            <p class="card-unit">°C</p>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="card-icon">📈</div>
+                        <div class="card-content">
+                            <h3>Temp Change</h3>
+                            <p class="card-value" id="temp-change">--</p>
+                            <p class="card-unit">°C from baseline</p>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="card-icon">💨</div>
+                        <div class="card-content">
+                            <h3>Total CO₂</h3>
+                            <p class="card-value" id="total-co2">--</p>
+                            <p class="card-unit">Million tons</p>
+                        </div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="card-icon">🌱</div>
+                        <div class="card-content">
+                            <h3>Renewable Energy</h3>
+                            <p class="card-value" id="renewable-pct">--</p>
+                            <p class="card-unit">Average %</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section">
+                <div class="charts-grid">
+                    <!-- Main Chart -->
+                    <div class="chart-container main-chart">
+                        <div class="chart-header">
+                            <h3 class="chart-title" id="main-chart-title">Temperature Trends</h3>
+                            <div class="chart-controls">
+                                <button class="chart-control-btn" id="zoom-reset" title="Reset zoom">
+                                    🔄 Reset
+                                </button>
+                                <button class="chart-control-btn" id="download-chart" title="Download chart">
+                                    💾 Download
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="main-chart"></canvas>
+                        </div>
+                        <div class="chart-loading" id="main-chart-loading">
+                            <div class="loading-spinner small"></div>
+                            <p>Loading chart data...</p>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Chart -->
+                    <div class="chart-container comparison-chart">
+                        <div class="chart-header">
+                            <h3 class="chart-title" id="comparison-chart-title">Regional Comparison</h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="comparison-chart"></canvas>
+                        </div>
+                        <div class="chart-loading" id="comparison-chart-loading">
+                            <div class="loading-spinner small"></div>
+                            <p>Loading comparison data...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Insights Section -->
+            <section class="insights-section">
+                <h2 class="section-title">Key Insights</h2>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <h3>🏆 Top Emitters</h3>
+                        <div id="top-emitters" class="insight-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <h3>🌡️ Temperature Change Leaders</h3>
+                        <div id="temp-leaders" class="insight-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                    <div class="insight-card">
+                        <h3>🌱 Renewable Energy Champions</h3>
+                        <div id="renewable-leaders" class="insight-list">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Table Section -->
+            <section class="data-section">
+                <div class="section-header">
+                    <h2 class="section-title">Raw Data</h2>
+                    <button class="btn-secondary" id="toggle-table">
+                        👁️ Toggle Table
+                    </button>
+                </div>
+                <div class="data-table-container" id="data-table-container" style="display: none;">
+                    <div class="table-controls">
+                        <input type="text" id="table-search" placeholder="Search data..." class="search-input">
+                        <button class="btn-secondary" id="download-csv">
+                            📥 Download CSV
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="data-table" class="data-table">
+                            <!-- Will be populated by JavaScript -->
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p>&copy; 2024 Climate Visualization Dashboard</p>
+                <p>Data source: Sample climate dataset for demonstration purposes</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Error Modal -->
+    <div id="error-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Error</h3>
+                <button class="modal-close" id="error-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="error-message"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="error-modal-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>About Climate Visualization Dashboard</h3>
+                <button class="modal-close" id="about-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>This interactive dashboard provides comprehensive insights into global climate patterns and trends.</p>
+                <h4>Features:</h4>
+                <ul>
+                    <li>Interactive temperature trend visualizations</li>
+                    <li>CO2 emissions analysis by country</li>
+                    <li>Renewable energy adoption tracking</li>
+                    <li>Regional comparisons and benchmarks</li>
+                    <li>Real-time data filtering and exploration</li>
+                </ul>
+                <h4>Data Sources:</h4>
+                <p>This demonstration uses sample climate data for educational purposes. In production, this would connect to real climate databases from organizations like NASA, NOAA, and the IPCC.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" id="about-modal-ok">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Modules -->
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
